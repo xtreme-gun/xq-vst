@@ -20,6 +20,7 @@ jobs:
           path: JUCE
       - name: Configure
         shell: bash
+        working-directory: .
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.generator }}
       - name: Build
         run: cmake --build build --config Release --parallel
