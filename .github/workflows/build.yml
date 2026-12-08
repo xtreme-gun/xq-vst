@@ -1,0 +1,37 @@
+name: Build XQ
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            generator: -G "Visual Studio 17 2022" -A x64
+          - os: macos-latest
+            generator: -G Xcode
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 7.0.9
+          path: JUCE
+      - name: Configure
+        shell: bash
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.generator }}
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Ad-hoc sign (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          find build -name "*.vst3" -exec codesign --force --deep -s - {} \;
+          find build -name "*.component" -exec codesign --force --deep -s - {} \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XQ-${{ runner.os }}
+          path: |
+            build/XQ_artefacts/Release/VST3/**
+            build/XQ_artefacts/Release/AU/**
+          if-no-files-found: error
